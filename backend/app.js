@@ -1,55 +1,139 @@
-const express=require("express");
-const cors=require("cors");
-const app=express();
+require("dotenv").config();
+
+const express = require("express");
+const cors = require("cors");
+const connectDB = require("./db");
+const Student = require("./models/Student");
+
+const app = express();
+
 app.use(cors());
 app.use(express.json());
-let Students=[
-    {id:1,name:"Ali",mark:90},
-    {id:2,name:"Fadil",mark:96},
-];
-//get students
-app.get("/students",(req,res)=>{
-  res.json(Students);
-});
-//post students
-app.post("/students",(req,res)=>{
-    Students.push(req.body);
-    res.json({message:"Student Added"});
-});
-// Delete all students
-app.delete("/students", (req, res) => {
-    Students = [];
-    res.json({ message: "All Students Deleted!" });
-});
-//delete student
-app.delete("/students/:id",(req,res)=>{
-    const id=Number(req.params.id);
-    Students=Students.filter(student=>student.id!=id);
-    res.json({message:"Student Deleted!"});
-});
-// Update student
-app.put("/students/:id", (req, res) => {
 
-    const id = Number(req.params.id);
+// GET all students
+app.get("/students", async (req, res) => {
+    try {
+        const students = await Student.find();
 
-    const index = Students.findIndex(
-        student => student.id === id
-    );
+        const formattedStudents = students.map(student => ({
+            id: student._id.toString(),
+            name: student.name,
+            mark: student.mark
+        }));
 
-    if (index === -1) {
-        return res.status(404).json({
-            message: "Student not found"
+        res.json(formattedStudents);
+
+    } catch (error) {
+        res.status(500).json({
+            message: "Error fetching students"
         });
     }
-
-    Students[index] = {
-        ...Students[index],
-        ...req.body
-    };
-
-    res.json({ message: "Student Updated!" });
 });
-//start server
-app.listen(3000,()=>{
-    console.log("Server Running...");
+
+// ADD student
+app.post("/students", async (req, res) => {
+    try {
+        const newStudent = new Student({
+            name: req.body.name,
+            mark: req.body.mark
+        });
+
+        const savedStudent = await newStudent.save();
+
+        res.status(201).json({
+            message: "Student Added",
+            student: {
+                id: savedStudent._id.toString(),
+                name: savedStudent.name,
+                mark: savedStudent.mark
+            }
+        });
+
+    } catch (error) {
+        res.status(500).json({
+            message: "Error adding student"
+        });
+    }
+});
+
+// DELETE one student
+app.delete("/students/:id", async (req, res) => {
+    try {
+        const deletedStudent = await Student.findByIdAndDelete(req.params.id);
+
+        if (!deletedStudent) {
+            return res.status(404).json({
+                message: "Student not found"
+            });
+        }
+
+        res.json({
+            message: "Student Deleted!"
+        });
+
+    } catch (error) {
+        res.status(500).json({
+            message: "Error deleting student"
+        });
+    }
+});
+
+// DELETE all students
+app.delete("/students", async (req, res) => {
+    try {
+        await Student.deleteMany({});
+
+        res.json({
+            message: "All Students Deleted!"
+        });
+
+    } catch (error) {
+        res.status(500).json({
+            message: "Error deleting students"
+        });
+    }
+});
+
+// UPDATE student
+app.put("/students/:id", async (req, res) => {
+    try {
+        const updatedStudent = await Student.findByIdAndUpdate(
+            req.params.id,
+            {
+                name: req.body.name,
+                mark: req.body.mark
+            },
+            {
+                new: true,
+                runValidators: true
+            }
+        );
+
+        if (!updatedStudent) {
+            return res.status(404).json({
+                message: "Student not found"
+            });
+        }
+
+        res.json({
+            message: "Student Updated!",
+            student: {
+                id: updatedStudent._id.toString(),
+                name: updatedStudent.name,
+                mark: updatedStudent.mark
+            }
+        });
+
+    } catch (error) {
+        res.status(500).json({
+            message: "Error updating student"
+        });
+    }
+});
+
+// START SERVER
+connectDB().then(() => {
+    app.listen(3000, () => {
+        console.log("Server Running...");
+    });
 });

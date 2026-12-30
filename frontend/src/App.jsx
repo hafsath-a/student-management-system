@@ -49,46 +49,48 @@ function App() {
     }, []);
 
     // Add student
-    function addStudent() {
+   function addStudent() {
 
-        if (name.trim() === "") {
-            alert("Please enter student name");
-            return;
-        }
-
-        if (
-            mark === "" ||
-            Number(mark) < 0 ||
-            Number(mark) > 100
-        ) {
-            alert("Please enter marks between 0 and 100");
-            return;
-        }
-
-        const newStudent = {
-            id: Date.now(),
-            name: name.trim(),
-            mark: Number(mark)
-        };
-
-        axios.post("http://localhost:3000/students", newStudent)
-            .then(() => {
-                setStudents(previousStudents => [
-                    ...previousStudents,
-                    newStudent
-                ]);
-
-                setMessage("Student Added Successfully!");
-
-                setName("");
-                setMark("");
-                setSearch("");
-            })
-            .catch(error => {
-                console.log(error);
-                alert("Unable to add student");
-            });
+    if (name.trim() === "") {
+        alert("Please enter student name");
+        return;
     }
+
+    if (
+        mark === "" ||
+        Number(mark) < 0 ||
+        Number(mark) > 100
+    ) {
+        alert("Please enter marks between 0 and 100");
+        return;
+    }
+
+    const newStudent = {
+        name: name.trim(),
+        mark: Number(mark)
+    };
+
+    axios.post("http://localhost:3000/students", newStudent)
+        .then((response) => {
+
+            const savedStudent = response.data.student;
+
+            setStudents(previousStudents => [
+                ...previousStudents,
+                savedStudent
+            ]);
+
+            setMessage("Student Added Successfully!");
+
+            setName("");
+            setMark("");
+            setSearch("");
+        })
+        .catch(error => {
+            console.log(error);
+            alert("Unable to add student");
+        });
+}
 
     // Select student for editing
     function editStudent(student) {
@@ -100,78 +102,80 @@ function App() {
     // Update student
     function updateStudent() {
 
-        if (editName.trim() === "") {
-            alert("Please enter student name");
-            return;
-        }
-
-        if (
-            editMark === "" ||
-            Number(editMark) < 0 ||
-            Number(editMark) > 100
-        ) {
-            alert("Please enter marks between 0 and 100");
-            return;
-        }
-
-        const updatedStudent = {
-            id: editId,
-            name: editName.trim(),
-            mark: Number(editMark)
-        };
-
-        axios.put(
-            `http://localhost:3000/students/${editId}`,
-            updatedStudent
-        )
-            .then(() => {
-                setStudents(previousStudents =>
-                    previousStudents.map(student =>
-                        student.id === editId
-                            ? updatedStudent
-                            : student
-                    )
-                );
-
-                setMessage("Student Updated Successfully!");
-
-                setEditId(null);
-                setEditName("");
-                setEditMark("");
-                setSearch("");
-            })
-            .catch(error => {
-                console.log(error);
-                alert("Unable to update student");
-            });
+    if (editName.trim() === "") {
+        alert("Please enter student name");
+        return;
     }
 
+    if (
+        editMark === "" ||
+        Number(editMark) < 0 ||
+        Number(editMark) > 100
+    ) {
+        alert("Please enter marks between 0 and 100");
+        return;
+    }
+
+    const updatedStudent = {
+        name: editName.trim(),
+        mark: Number(editMark)
+    };
+
+    axios.put(
+        `http://localhost:3000/students/${editId}`,
+        updatedStudent
+    )
+        .then((response) => {
+
+            const savedStudent = response.data.student;
+
+            setStudents(previousStudents =>
+                previousStudents.map(student =>
+                    student.id === editId
+                        ? savedStudent
+                        : student
+                )
+            );
+
+            setMessage("Student Updated Successfully!");
+
+            setEditId(null);
+            setEditName("");
+            setEditMark("");
+            setSearch("");
+        })
+        .catch(error => {
+            console.log(error);
+            alert("Unable to update student");
+        });
+}
     // Delete student
     function deleteStudent(id) {
 
-        const confirmDelete = window.confirm(
-            "Are you sure you want to delete this student?"
-        );
+    const confirmDelete = window.confirm(
+        "Are you sure you want to delete this student?"
+    );
 
-        if (!confirmDelete) {
-            return;
-        }
-
-        axios.delete(`http://localhost:3000/students/${id}`)
-            .then(() => {
-                setStudents(previousStudents =>
-                    previousStudents.filter(
-                        student => student.id !== id
-                    )
-                );
-
-                setMessage("Student Deleted Successfully!");
-            })
-            .catch(error => {
-                console.log(error);
-                alert("Unable to delete student");
-            });
+    if (!confirmDelete) {
+        return;
     }
+
+    axios.delete(`http://localhost:3000/students/${id}`)
+        .then(() => {
+
+            setStudents(previousStudents =>
+                previousStudents.filter(
+                    student => student.id !== id
+                )
+            );
+
+            setMessage("Student Deleted Successfully!");
+        })
+        .catch(error => {
+            console.log(error);
+            alert("Unable to delete student");
+        });
+}
 // Delete all students
 function deleteAllStudents() {
 
