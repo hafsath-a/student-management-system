@@ -132,8 +132,10 @@ app.put("/students/:id", async (req, res) => {
 });
 
 // START SERVER
+const PORT = process.env.PORT || 3000;
+
 connectDB().then(() => {
-    app.listen(3000, () => {
-        console.log("Server Running...");
+    app.listen(PORT, () => {
+        console.log(`Server Running on port ${PORT}`);
     });
 });
