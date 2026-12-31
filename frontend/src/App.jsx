@@ -3,6 +3,8 @@ import "./App.css";
 import { useState, useEffect } from "react";
 import axios from "axios";
 
+const API_URL = import.meta.env.VITE_API_URL;
+
 function App() {
 
     // Student list
@@ -38,7 +40,7 @@ function App() {
 
     // Get students from backend
     useEffect(() => {
-        axios.get("http://localhost:3000/students")
+        axios.get(API_URL + "/students")
             .then(response => {
                 setStudents(response.data);
             })
@@ -49,48 +51,48 @@ function App() {
     }, []);
 
     // Add student
-   function addStudent() {
+    function addStudent() {
 
-    if (name.trim() === "") {
-        alert("Please enter student name");
-        return;
+        if (name.trim() === "") {
+            alert("Please enter student name");
+            return;
+        }
+
+        if (
+            mark === "" ||
+            Number(mark) < 0 ||
+            Number(mark) > 100
+        ) {
+            alert("Please enter marks between 0 and 100");
+            return;
+        }
+
+        const newStudent = {
+            name: name.trim(),
+            mark: Number(mark)
+        };
+
+        axios.post(API_URL + "/students", newStudent)
+            .then(response => {
+
+                const savedStudent = response.data.student;
+
+                setStudents(previousStudents => [
+                    ...previousStudents,
+                    savedStudent
+                ]);
+
+                setMessage("Student Added Successfully!");
+
+                setName("");
+                setMark("");
+                setSearch("");
+            })
+            .catch(error => {
+                console.log(error);
+                alert("Unable to add student");
+            });
     }
-
-    if (
-        mark === "" ||
-        Number(mark) < 0 ||
-        Number(mark) > 100
-    ) {
-        alert("Please enter marks between 0 and 100");
-        return;
-    }
-
-    const newStudent = {
-        name: name.trim(),
-        mark: Number(mark)
-    };
-
-    axios.post("http://localhost:3000/students", newStudent)
-        .then((response) => {
-
-            const savedStudent = response.data.student;
-
-            setStudents(previousStudents => [
-                ...previousStudents,
-                savedStudent
-            ]);
-
-            setMessage("Student Added Successfully!");
-
-            setName("");
-            setMark("");
-            setSearch("");
-        })
-        .catch(error => {
-            console.log(error);
-            alert("Unable to add student");
-        });
-}
 
     // Select student for editing
     function editStudent(student) {
@@ -102,101 +104,104 @@ function App() {
     // Update student
     function updateStudent() {
 
-    if (editName.trim() === "") {
-        alert("Please enter student name");
-        return;
+        if (editName.trim() === "") {
+            alert("Please enter student name");
+            return;
+        }
+
+        if (
+            editMark === "" ||
+            Number(editMark) < 0 ||
+            Number(editMark) > 100
+        ) {
+            alert("Please enter marks between 0 and 100");
+            return;
+        }
+
+        const updatedStudent = {
+            name: editName.trim(),
+            mark: Number(editMark)
+        };
+
+        axios.put(
+            `${API_URL}/students/${editId}`,
+            updatedStudent
+        )
+            .then(response => {
+
+                const savedStudent = response.data.student;
+
+                setStudents(previousStudents =>
+                    previousStudents.map(student =>
+                        student.id === editId
+                            ? savedStudent
+                            : student
+                    )
+                );
+
+                setMessage("Student Updated Successfully!");
+
+                setEditId(null);
+                setEditName("");
+                setEditMark("");
+                setSearch("");
+            })
+            .catch(error => {
+                console.log(error);
+                alert("Unable to update student");
+            });
     }
 
-    if (
-        editMark === "" ||
-        Number(editMark) < 0 ||
-        Number(editMark) > 100
-    ) {
-        alert("Please enter marks between 0 and 100");
-        return;
-    }
-
-    const updatedStudent = {
-        name: editName.trim(),
-        mark: Number(editMark)
-    };
-
-    axios.put(
-        `http://localhost:3000/students/${editId}`,
-        updatedStudent
-    )
-        .then((response) => {
-
-            const savedStudent = response.data.student;
-
-            setStudents(previousStudents =>
-                previousStudents.map(student =>
-                    student.id === editId
-                        ? savedStudent
-                        : student
-                )
-            );
-
-            setMessage("Student Updated Successfully!");
-
-            setEditId(null);
-            setEditName("");
-            setEditMark("");
-            setSearch("");
-        })
-        .catch(error => {
-            console.log(error);
-            alert("Unable to update student");
-        });
-}
     // Delete student
     function deleteStudent(id) {
 
-    const confirmDelete = window.confirm(
-        "Are you sure you want to delete this student?"
-    );
+        const confirmDelete = window.confirm(
+            "Are you sure you want to delete this student?"
+        );
 
-    if (!confirmDelete) {
-        return;
+        if (!confirmDelete) {
+            return;
+        }
+
+        axios.delete(`${API_URL}/students/${id}`)
+            .then(() => {
+
+                setStudents(previousStudents =>
+                    previousStudents.filter(
+                        student => student.id !== id
+                    )
+                );
+
+                setMessage("Student Deleted Successfully!");
+            })
+            .catch(error => {
+                console.log(error);
+                alert("Unable to delete student");
+            });
     }
 
-    axios.delete(`http://localhost:3000/students/${id}`)
-        .then(() => {
+    // Delete all students
+    function deleteAllStudents() {
 
-            setStudents(previousStudents =>
-                previousStudents.filter(
-                    student => student.id !== id
-                )
-            );
+        const confirmDelete = window.confirm(
+            "Are you sure you want to delete ALL students?"
+        );
 
-            setMessage("Student Deleted Successfully!");
-        })
-        .catch(error => {
-            console.log(error);
-            alert("Unable to delete student");
-        });
-}
-// Delete all students
-function deleteAllStudents() {
+        if (!confirmDelete) {
+            return;
+        }
 
-    const confirmDelete = window.confirm(
-        "Are you sure you want to delete ALL students?"
-    );
-
-    if (!confirmDelete) {
-        return;
+        axios.delete(API_URL + "/students")
+            .then(() => {
+                setStudents([]);
+                setMessage("All Students Deleted Successfully!");
+            })
+            .catch(error => {
+                console.log(error);
+                alert("Unable to delete students");
+            });
     }
 
-    axios.delete("http://localhost:3000/students")
-        .then(() => {
-            setStudents([]);
-            setMessage("All Students Deleted Successfully!");
-        })
-        .catch(error => {
-            console.log(error);
-            alert("Unable to delete students");
-        });
-}
     // Dashboard statistics
     const totalStudents = students.length;
 
@@ -394,9 +399,11 @@ function deleteAllStudents() {
                     value={search}
                     onChange={(e) => setSearch(e.target.value)}
                 />
+
                 <button onClick={() => setSearch("")}>
-               Clear Search
-               </button>
+                    Clear Search
+                </button>
+
                 <button onClick={exportStudents}>
                     Export Students (CSV)
                 </button>
@@ -404,12 +411,13 @@ function deleteAllStudents() {
                 <button onClick={printStudents}>
                     Print Students
                 </button>
+
                 <button
-    onClick={deleteAllStudents}
-    style={{ backgroundColor: "#dc3545" }}
->
-    Clear All Students
-</button>
+                    onClick={deleteAllStudents}
+                    style={{ backgroundColor: "#dc3545" }}
+                >
+                    Clear All Students
+                </button>
 
             </div>
 
